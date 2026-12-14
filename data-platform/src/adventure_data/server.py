@@ -10,6 +10,8 @@ from .planner import plan
 def service(data):
     cache = OrderedDict()
     class Handler(BaseHTTPRequestHandler):
+        timeout = 5
+
         def reply(self,code,value):
             body = json.dumps(value,allow_nan=False).encode()
             self.send_response(code)
@@ -20,6 +22,15 @@ def service(data):
             self.wfile.write(body)
 
         def do_GET(self):
+            if self.path=="/":
+                page = (Path(__file__).parents[2]/"preview.html").read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type","text/html; charset=utf-8")
+                self.send_header("Content-Length",str(len(page)))
+                self.send_header("X-Frame-Options","DENY")
+                self.end_headers()
+                self.wfile.write(page)
+                return
             parts = self.path.strip("/").split("/")
             if parts==["health"]:
                 return self.reply(200,{"status":"healthy"})

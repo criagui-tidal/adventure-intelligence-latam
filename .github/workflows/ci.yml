@@ -24,8 +24,12 @@ jobs:
       - run: dotnet build backend/src/Adventure.Api/Adventure.Api.csproj --configuration Release
       - name: Check API export policy
         run: |
+          PYTHONPATH=data-platform/src python3 -m adventure_data.server &
+          planner=$!
           dotnet run --no-build -c Release --project backend/src/Adventure.Api --urls http://127.0.0.1:5055 &
-          trap 'kill $!' EXIT
+          api=$!
+          trap 'kill "$api" "$planner"' EXIT
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:5056/health
           curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:5055/health
           python3 backend/smoke.py
   web:

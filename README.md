@@ -3,7 +3,7 @@
 **Development preview only.** Synthetic roads, no approved GPX, no public hosting.
 
 1. Start the [offline service and optional ASP.NET gateway](docs/planner.md).
-2. In frontend run npm install then npm run dev with Node 22. Set OFFLINE_DIRECT=1 to skip the gateway. Open http://127.0.0.1:3000. The map draws only the track without external tile requests.
+2. Visit http://127.0.0.1:5056/ for the standard-library preview. For MapLibre, in frontend run npm install then npm run dev with Node 22. Set OFFLINE_DIRECT=1 to skip the gateway. Open http://127.0.0.1:3000. The map draws only the track without external tile requests.
 3. For licensed sources see [snapshot ingestion](docs/osm.md). Cloud execution has not been validated.
 
 The chat endpoint runs local rules. Foundry, live weather, navigation validation and Azure deployment remain pending. The following describes the original seed components.

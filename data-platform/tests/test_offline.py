@@ -41,6 +41,8 @@ class PlannerTests(unittest.TestCase):
                 with urlopen(req,timeout=3) as r:
                     return json.load(r)
             try:
+                with urlopen(f"http://127.0.0.1:{server.server_port}/",timeout=3) as response:
+                    self.assertIn(b"Antioquia route lab",response.read())
                 self.assertEqual(len(call("destinations")),5)
                 self.assertEqual(call("destinations/1")["node"],1)
                 route = call("routes/plan",self.req)
