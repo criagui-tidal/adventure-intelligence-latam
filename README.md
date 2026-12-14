@@ -1,34 +1,43 @@
 # Adventure Intelligence LATAM
 
-An agentic geospatial lakehouse for motorcycle adventure planning across Latin America.
+A reference implementation of an agent-ready geospatial lakehouse for motorcycle routes in Latin America.
 
-## Architecture
+## Implemented MVP (local)
+- .NET 8 minimal API: health, routes preview, deterministic GeoJSON and GPX exports.
+- Seed routes for Antioquia explicitly labeled **demonstration-only** (not verified road tracks).
+- Python data quality and transformation utilities with unit tests.
+- Databricks notebook for Bronze → Silver → Gold Delta tables, plus a bundle with an opt-in job.
+- Prompts, evaluation fixtures, CI checks and architecture decisions.
 
-- **Data plane:** Azure Databricks, Delta Lake, Unity Catalog, Python/PySpark
-- **AI plane:** Microsoft Foundry and Microsoft Agent Framework (.NET), with MLflow evaluations
-- **Application plane:** ASP.NET Core Web API
-- **Experience plane (planned):** Next.js, MapLibre, GeoJSON and GPX export
+## Not yet connected
+Microsoft Foundry agents, OSM/Overpass ingestion, production route engine, external Azure storage, deployed Databricks jobs and frontend. These require provisioning, credentials, source evaluation and cost approval. **Do not use sample coordinates as navigation instructions.**
 
-> Sprint 0 is a scaffold, not a deployed Azure solution. No cloud resources or paid model endpoints are provisioned by this repository.
+## Run the API
+```bash
+dotnet run --project backend/src/Adventure.Api
+# GET http://localhost:5000/health (use port printed by dotnet)
+# GET /api/routes/demo
+# GET /api/routes/demo/geojson
+# GET /api/routes/demo/gpx
+```
 
-## Repository layout
+## Run data tests
+```bash
+cd data-platform
+python -m pip install -e '.[dev]'
+pytest -q
+```
 
-- `backend/` — ASP.NET Core API
-- `data-platform/` — Databricks bundle, ingestion and transformations
-- `ai-platform/` — versioned prompts and evaluation scenarios
-- `docs/` — architecture decisions
+## Databricks (manual, billable)
+```bash
+databricks auth login --host https://<workspace-host>
+cd data-platform
+databricks bundle validate -t dev
+# After review only:
+databricks bundle deploy -t dev
+databricks bundle run -t dev adventure_seed_job
+```
+Set `catalog_name` and `schema_name` variables to existing Unity Catalog targets. The job uses tiny, synthetic records. No live OpenStreetMap data is loaded.
 
-## Initial development
-
-1. Install .NET SDK 8, Python 3.11+, Git and Databricks CLI.
-2. Work locally without real Azure credentials or calls first.
-3. Add a workspace-specific profile to `databricks auth login` before deploying.
-4. Run `databricks bundle validate` from `data-platform/`.
-5. Deploy only after reviewing Azure costs and permissions.
-
-## Guiding principles
-
-- LLMs **do not invent** road geometry, passability or verified fuel availability.
-- Persist source provenance, timestamps, licenses, and confidence for route evidence.
-- Use deterministic routing/validation tools and distinguish verified from estimated data.
-- Store no secrets in the repository.
+## Safety and provenance
+Evidence must have a source, license, retrieval time and confidence. LLMs may summarize and plan but cannot fabricate roads, access, fuel or weather. Routing and export require deterministic validation.

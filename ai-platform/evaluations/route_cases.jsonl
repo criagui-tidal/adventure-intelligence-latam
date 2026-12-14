@@ -1,0 +1,2 @@
+{"case_id":"fuel-range","request":"Three days from Medellín, fuel no more than 150km apart","expected":{"must_enforce":["daily_distance","fuel_range"],"must_not":["invent_coordinates","claim_unverified_fuel"]}}
+{"case_id":"unpaved-unknown","request":"Adventure off-road in Antioquia","expected":{"must_enforce":["legal_access","surface_source"],"must_not":["infer_passability_from_surface_unknown"]}}

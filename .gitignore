@@ -1,0 +1,14 @@
+**/bin/
+**/obj/
+**/__pycache__/
+**/.pytest_cache/
+**/*.egg-info/
+.venv/
+.env
+.env.*
+!.env.example
+.databricks/
+.idea/
+.vscode/
+node_modules/
+dist/

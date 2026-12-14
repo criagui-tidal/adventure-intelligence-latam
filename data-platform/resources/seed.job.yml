@@ -1,0 +1,16 @@
+resources:
+  jobs:
+    adventure_seed_job:
+      name: "[${bundle.target}] Adventure Lakehouse seed"
+      tasks:
+        - task_key: bronze_silver_gold_seed
+          notebook_task:
+            notebook_path: ../notebooks/seed_lakehouse.py
+            base_parameters:
+              catalog_name: ${var.catalog_name}
+              schema_name: ${var.schema_name}
+          environment_key: default
+      environments:
+        - environment_key: default
+          spec:
+            client: "1"
