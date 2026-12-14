@@ -1,4 +1,13 @@
-A reference implementation of an agent-ready geospatial lakehouse for motorcycle routes in Latin America.
+# Adventure Intelligence LATAM
+
+**Development preview only.** Synthetic roads, no approved GPX, no public hosting.
+
+1. Start the [offline service and optional ASP.NET gateway](docs/planner.md).
+2. In frontend run npm install then npm run dev with Node 22. Set OFFLINE_DIRECT=1 to skip the gateway. Open http://127.0.0.1:3000. The map draws only the track without external tile requests.
+3. For licensed sources see [snapshot ingestion](docs/osm.md). Cloud execution has not been validated.
+
+The chat endpoint runs local rules. Foundry, live weather, navigation validation and Azure deployment remain pending. The following describes the original seed components.
+
 
 ## Implemented MVP (local)
 - .NET 8 minimal API: health, routes preview, deterministic GeoJSON and blocked demo GPX.
@@ -8,7 +17,7 @@ A reference implementation of an agent-ready geospatial lakehouse for motorcycle
 - Prompts, evaluation fixtures, CI checks and architecture decisions.
 
 ## Not yet connected
-Microsoft Foundry agents, OSM/Overpass ingestion, production route engine, external Azure storage, deployed Databricks jobs and frontend. These require provisioning, credentials, source evaluation and cost approval. **Do not use sample coordinates as navigation instructions.**
+Microsoft Foundry agents, live OSM downloads, production route engine, external Azure storage and deployed Databricks jobs. These require provisioning, credentials, source evaluation and cost approval. **Do not use sample coordinates as navigation instructions.**
 
 ## Run the API
 ```bash
