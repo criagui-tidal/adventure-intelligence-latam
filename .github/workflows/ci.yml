@@ -22,3 +22,9 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - run: dotnet build backend/src/Adventure.Api/Adventure.Api.csproj --configuration Release
+      - name: Check API export policy
+        run: |
+          dotnet run --no-build -c Release --project backend/src/Adventure.Api --urls http://127.0.0.1:5055 &
+          trap 'kill $!' EXIT
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:5055/health
+          python3 backend/smoke.py

@@ -9,8 +9,3 @@ resources:
             base_parameters:
               catalog_name: ${var.catalog_name}
               schema_name: ${var.schema_name}
-          environment_key: default
-      environments:
-        - environment_key: default
-          spec:
-            client: "1"

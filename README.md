@@ -1,9 +1,7 @@
-# Adventure Intelligence LATAM
-
 A reference implementation of an agent-ready geospatial lakehouse for motorcycle routes in Latin America.
 
 ## Implemented MVP (local)
-- .NET 8 minimal API: health, routes preview, deterministic GeoJSON and GPX exports.
+- .NET 8 minimal API: health, routes preview, deterministic GeoJSON and blocked demo GPX.
 - Seed routes for Antioquia explicitly labeled **demonstration-only** (not verified road tracks).
 - Python data quality and transformation utilities with unit tests.
 - Databricks notebook for Bronze → Silver → Gold Delta tables, plus a bundle with an opt-in job.
@@ -18,7 +16,7 @@ dotnet run --project backend/src/Adventure.Api
 # GET http://localhost:5000/health (use port printed by dotnet)
 # GET /api/routes/demo
 # GET /api/routes/demo/geojson
-# GET /api/routes/demo/gpx
+# GET /api/routes/demo/gpx (409 by design)
 ```
 
 ## Run data tests

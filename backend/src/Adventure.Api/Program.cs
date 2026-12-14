@@ -1,8 +1,3 @@
-using System.Globalization;
-using System.Text;
-using System.Text.Json;
-using System.Xml;
-
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddEndpointsApiExplorer();
 var app = builder.Build();
@@ -40,38 +35,8 @@ app.MapGet("/api/routes/demo/geojson", () =>
     };
     return Results.Json(geometry);
 });
-app.MapGet("/api/routes/demo/gpx", () =>
-{
-    var settings = new XmlWriterSettings { Encoding = new UTF8Encoding(false), Indent = true, OmitXmlDeclaration = false };
-    using var stream = new MemoryStream();
-    using (var writer = XmlWriter.Create(stream, settings))
-    {
-        writer.WriteStartDocument();
-        writer.WriteStartElement("gpx", "http://www.topografix.com/GPX/1/1");
-        writer.WriteAttributeString("version", "1.1");
-        writer.WriteAttributeString("creator", "Adventure Intelligence LATAM Demo");
-        writer.WriteStartElement("metadata");
-        writer.WriteElementString("name", demo.Name);
-        writer.WriteElementString("desc", demo.Description);
-        writer.WriteEndElement();
-        writer.WriteStartElement("trk");
-        writer.WriteElementString("name", demo.Name);
-        writer.WriteStartElement("trkseg");
-        foreach (var p in demo.Points)
-        {
-            if (!p.IsValid()) return Results.Problem("Invalid coordinates.");
-            writer.WriteStartElement("trkpt");
-            writer.WriteAttributeString("lat", p.Latitude.ToString("G17", CultureInfo.InvariantCulture));
-            writer.WriteAttributeString("lon", p.Longitude.ToString("G17", CultureInfo.InvariantCulture));
-            writer.WriteEndElement();
-        }
-        writer.WriteEndElement();
-        writer.WriteEndElement();
-        writer.WriteEndElement();
-        writer.WriteEndDocument();
-    }
-    return Results.File(stream.ToArray(), "application/gpx+xml", "antioquia-demo-NOT-FOR-NAVIGATION.gpx");
-});
+app.MapGet("/api/routes/demo/gpx", () => Results.Problem(
+    statusCode: 409, title: "Unverified geometry", detail: "Synthetic tracks cannot be exported."));
 
 app.Run();
 
