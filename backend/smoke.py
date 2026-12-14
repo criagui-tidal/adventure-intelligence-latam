@@ -31,3 +31,8 @@ except HTTPError as error:
     assert error.code == 409
 else:
     raise AssertionError("unverified route export permitted")
+
+import os
+from pathlib import Path
+if "RUNNER_TEMP" in os.environ:
+    (Path(os.environ["RUNNER_TEMP"])/"preview-id").write_text(route["id"])

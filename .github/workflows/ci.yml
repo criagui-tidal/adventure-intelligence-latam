@@ -22,6 +22,7 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - run: dotnet build backend/src/Adventure.Api/Adventure.Api.csproj --configuration Release
+      - run: dotnet build backend/src/Adventure.Agents -c Release
       - name: Check API export policy
         run: |
           PYTHONPATH=data-platform/src python3 -m adventure_data.server &
@@ -32,6 +33,7 @@ jobs:
           curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:5056/health
           curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:5055/health
           python3 backend/smoke.py
+          dotnet run --no-build -c Release --project backend/src/Adventure.Agents -- "$(cat "$RUNNER_TEMP/preview-id")"
   web:
     runs-on: ubuntu-latest
     steps:
