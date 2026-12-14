@@ -1,0 +1,18 @@
+resources:
+  jobs:
+    adventure_snapshot:
+      name: "[${bundle.target}] Reviewed OSM snapshot"
+      max_concurrent_runs: 1
+      timeout_seconds: 900
+      parameters:
+        - name: volume_file
+          default: ""
+        - name: retrieved_at
+          default: ""
+      tasks:
+        - task_key: publish_snapshot
+          notebook_task:
+            notebook_path: ../notebooks/publish_osm.py
+            base_parameters:
+              catalog_name: ${var.catalog_name}
+              schema_name: ${var.schema_name}

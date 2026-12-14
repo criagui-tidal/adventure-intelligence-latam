@@ -1,10 +1,11 @@
-using System.Globalization;
-using System.Text;
-using System.Text.Json;
-using System.Xml;
-
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddEndpointsApiExplorer();
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 8192);
+builder.Services.AddHttpClient("planner", client =>
+{
+    client.BaseAddress = new Uri("http://127.0.0.1:5056/");
+    client.Timeout = TimeSpan.FromSeconds(8);
+});
 var app = builder.Build();
 
 app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "adventure-api" }));
@@ -40,40 +41,44 @@ app.MapGet("/api/routes/demo/geojson", () =>
     };
     return Results.Json(geometry);
 });
-app.MapGet("/api/routes/demo/gpx", () =>
-{
-    var settings = new XmlWriterSettings { Encoding = new UTF8Encoding(false), Indent = true, OmitXmlDeclaration = false };
-    using var stream = new MemoryStream();
-    using (var writer = XmlWriter.Create(stream, settings))
-    {
-        writer.WriteStartDocument();
-        writer.WriteStartElement("gpx", "http://www.topografix.com/GPX/1/1");
-        writer.WriteAttributeString("version", "1.1");
-        writer.WriteAttributeString("creator", "Adventure Intelligence LATAM Demo");
-        writer.WriteStartElement("metadata");
-        writer.WriteElementString("name", demo.Name);
-        writer.WriteElementString("desc", demo.Description);
-        writer.WriteEndElement();
-        writer.WriteStartElement("trk");
-        writer.WriteElementString("name", demo.Name);
-        writer.WriteStartElement("trkseg");
-        foreach (var p in demo.Points)
-        {
-            if (!p.IsValid()) return Results.Problem("Invalid coordinates.");
-            writer.WriteStartElement("trkpt");
-            writer.WriteAttributeString("lat", p.Latitude.ToString("G17", CultureInfo.InvariantCulture));
-            writer.WriteAttributeString("lon", p.Longitude.ToString("G17", CultureInfo.InvariantCulture));
-            writer.WriteEndElement();
-        }
-        writer.WriteEndElement();
-        writer.WriteEndElement();
-        writer.WriteEndElement();
-        writer.WriteEndDocument();
-    }
-    return Results.File(stream.ToArray(), "application/gpx+xml", "antioquia-demo-NOT-FOR-NAVIGATION.gpx");
-});
+app.MapGet("/api/routes/demo/gpx", () => Results.Problem(
+    statusCode: 409, title: "Unverified geometry", detail: "Synthetic tracks cannot be exported."));
+
+foreach (var pattern in new[] { "/api/destinations", "/api/destinations/{id:long}",
+    "/api/routes/{id}", "/api/routes/{id}/geojson", "/api/routes/{id}/gpx" })
+    app.MapGet(pattern, Forward);
+app.MapPost("/api/routes/plan", Forward);
+app.MapPost("/api/agents/chat", Forward);
 
 app.Run();
+
+static async Task<IResult> Forward(HttpRequest request, IHttpClientFactory factory, CancellationToken ct)
+{
+    var path = request.Path.Value!;
+    if (request.RouteValues["id"] is string id &&
+        !System.Text.RegularExpressions.Regex.IsMatch(id, "^[a-f0-9]{1,64}$"))
+        return Results.BadRequest(new { error = "Invalid identifier" });
+    using var message = new HttpRequestMessage(new HttpMethod(request.Method), path);
+    if (HttpMethods.IsPost(request.Method))
+    {
+        if (!request.HasJsonContentType() || request.ContentLength is null or < 1 or > 8192)
+            return Results.BadRequest(new { error = "Expected bounded JSON" });
+        using var buffer = new MemoryStream();
+        await request.Body.CopyToAsync(buffer, ct);
+        message.Content = new ByteArrayContent(buffer.ToArray());
+        message.Content.Headers.ContentType = new("application/json");
+    }
+    try
+    {
+        using var response = await factory.CreateClient("planner").SendAsync(message, ct);
+        return Results.Content(await response.Content.ReadAsStringAsync(ct), "application/json",
+            statusCode: (int)response.StatusCode);
+    }
+    catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+    {
+        return Results.Problem(statusCode: 503, title: "Planner unavailable");
+    }
+}
 
 record RoutePoint(double Longitude, double Latitude)
 {

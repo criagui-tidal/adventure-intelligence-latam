@@ -7,6 +7,8 @@ import json
 VALID_SURFACES = {"asphalt", "paved", "gravel", "dirt", "unpaved", "unknown"}
 
 def validate_coordinates(lat: float, lon: float) -> None:
+    if any(type(v) not in (int, float) for v in (lat, lon)):
+        raise ValueError("numeric coordinates required")
     if not (-90 <= lat <= 90 and -180 <= lon <= 180):
         raise ValueError("coordinates out of range")
 

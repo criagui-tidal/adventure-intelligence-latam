@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Antioquia · Route lab</title>
+<style>
+body{font:16px/1.5 system-ui;color:#133f38;background:#f5f3ea;margin:5% auto;width:min(92%,900px)}
+h1{letter-spacing:-.045em;font-size:clamp(32px,5vw,56px);margin:8px 0}
+small{color:#994021;font-weight:bold;letter-spacing:.12em}
+input,button{font:inherit;padding:12px;box-sizing:border-box;width:100%;border:1px solid #a6b8b0;border-radius:8px;margin:6px 0 14px}
+button{background:#114d41;color:white;cursor:pointer}canvas{width:100%;background:#e1e8dd;border-radius:12px}pre{white-space:pre-wrap}a{color:#134d44}
+</style>
+<small>ADVENTURE INTELLIGENCE / LOCAL PILOT</small><h1>Antioquia route lab</h1>
+<p>Unverified preview · No navigation or GPX. Use a start and one stop per day.</p>
+<form><label>Trip<input required name="message" maxlength="1000" value="4 days Medellín Mirador Campamento Posada Valle 50% fuel 200 km"></label>
+<label>Bike<input required name="motorcycle" value="Himalayan 450" maxlength="100"></label>
+<button>Preview track</button></form>
+<p role="status"></p><section hidden><canvas width="1000" height="420"></canvas>
+<pre></pre><a download="unverified.geojson">Download GeoJSON</a> · <a href="https://www.openstreetmap.org/copyright">OSM licensing</a></section>
+<script>
+const el=s=>document.querySelector(s)
+function draw(features){
+ const c=el('canvas').getContext('2d'), points=features.flatMap(f=>f.geometry.coordinates)
+ let left=180,right=-180,top=-90,bottom=90
+ for(const [x,y] of points){
+   left=Math.min(left,x);right=Math.max(right,x);top=Math.max(top,y);bottom=Math.min(bottom,y)
+ }
+ const scale=Math.min(900/(right-left),340/(top-bottom))
+ c.clearRect(0,0,1000,420)
+ c.lineWidth=8;c.lineCap='round';c.font='bold 22px system-ui'
+ features.forEach((f,i)=>{
+   c.strokeStyle=['#0d5947','#b44918','#345d93','#7a3473'][i%4]
+   c.beginPath()
+   for(const [x,y] of f.geometry.coordinates)c.lineTo(50+(x-left)*scale,40+(top-y)*scale)
+   c.stroke()
+   const [x,y]=f.geometry.coordinates.at(-1)
+   c.fillText(String(i+1),60+(x-left)*scale,35+(top-y)*scale)
+ })
+}
+el('form').onsubmit=async event=>{
+ event.preventDefault()
+ el('section').hidden=true
+ el('button').disabled=true
+ try{
+  const res=await fetch('/api/routes/plan',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(Object.fromEntries(new FormData(event.target)))})
+  const r=await res.json()
+  if(!res.ok)throw Error(r.error)
+  draw(r.geojson.features)
+  el('p[role]').textContent=[r.km+' km',r.evidence.source,r.evidence.license,r.evidence.retrieved_at].join(' · ')
+  el('pre').textContent=[...r.itinerary.map(d=>d.day+' / '+d.start+' → '+d.end+' · '+d.km+' km'),'',...r.warnings].join('\n')
+  el('a').href='/api/routes/'+r.id+'/geojson'
+  el('section').hidden=false
+ }catch(e){el('p[role]').textContent=e.message}
+ finally{el('button').disabled=false}
+}
+</script></html>
