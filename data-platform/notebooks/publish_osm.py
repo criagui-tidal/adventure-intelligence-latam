@@ -38,6 +38,9 @@ def publish(table, rows):
 publish("bronze_osm",result["bronze"])
 publish("silver_pois",result["pois"])
 publish("silver_edges",result["edges"])
+publish("gold_destination_cards",[
+    dict(ref=p["ref"], name=p["name"], category=p["category"], availability="unknown")
+    for p in result["pois"]])
 # Commit marker last. Consumers must select one completed batch.
 publish("gold_snapshots",[dict(ref="manifest", poi_count=len(result["pois"]),
     edge_count=len(result["edges"]), unknown_count=sum(e["surface"]=="unknown" for e in result["edges"]))])
